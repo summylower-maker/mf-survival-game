@@ -221,7 +221,8 @@ function runGame() {
     }
     if (events & EVENT_NIGHT) {
       audio.nightfall();
-      say(`Night ${state.night} — the shadows are coming`);
+      const coming = state.creatures.length;
+      say(`Night ${state.night} — ${coming} shadow${coming === 1 ? '' : 's'} closing in`);
       announce(`Night ${state.night}.`);
     }
     if (events & EVENT_DAWN) {

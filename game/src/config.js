@@ -8,7 +8,7 @@ export const FIRE_Y = WORLD_HEIGHT / 2;
 export const STEP = 1 / 60;
 export const DAY_LENGTH = 75; // seconds of daylight
 export const NIGHT_LENGTH = 60; // seconds of night
-export const FIRST_DAY_LENGTH = 60; // the first day is shorter: the fire is new
+export const FIRST_DAY_LENGTH = 70; // the first day is a little shorter than the rest, but long enough to learn the gathering
 
 export const FIRE_MAX = 100;
 export const FIRE_START = 78;
