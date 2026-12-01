@@ -50,6 +50,7 @@ along the bottom.
   `/output` and writes the dossier with `vendor/makefun-game.ts`
 
 All art is drawn in code (dark comic style: black ground, gold firelight,
-blue-purple night, glowing eyes) and all sound is synthesised with Web
-Audio (fire crackle, wind, growls, chimes). Nothing is loaded over the
-network.
+blue-purple night — with ugly-cute shadow blobs, crossed googly eyes, big
+front teeth, droopy ears, and green slime smoke over the fire) and all
+sound is synthesised with Web Audio (fire crackle, wind, goofy honks, wet
+splats and boings). Nothing is loaded over the network.
