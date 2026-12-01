@@ -1,0 +1,296 @@
+{
+ "boar-1.png": {
+  "w": 114,
+  "h": 84,
+  "bytes": 20490,
+  "alpha_max": 255,
+  "alpha_mean": 165.6
+ },
+ "boar-2.png": {
+  "w": 102,
+  "h": 78,
+  "bytes": 16810,
+  "alpha_max": 255,
+  "alpha_mean": 176.4
+ },
+ "bowl.png": {
+  "w": 39,
+  "h": 31,
+  "bytes": 3571,
+  "alpha_max": 255,
+  "alpha_mean": 173.7
+ },
+ "bush.png": {
+  "w": 56,
+  "h": 49,
+  "bytes": 6627,
+  "alpha_max": 255,
+  "alpha_mean": 162.3
+ },
+ "fire-1.png": {
+  "w": 50,
+  "h": 60,
+  "bytes": 7163,
+  "alpha_max": 255,
+  "alpha_mean": 151.1
+ },
+ "fire-2.png": {
+  "w": 46,
+  "h": 57,
+  "bytes": 6412,
+  "alpha_max": 255,
+  "alpha_mean": 144.3
+ },
+ "fire-3.png": {
+  "w": 56,
+  "h": 68,
+  "bytes": 8876,
+  "alpha_max": 255,
+  "alpha_mean": 160.6
+ },
+ "fire-4.png": {
+  "w": 54,
+  "h": 59,
+  "bytes": 7725,
+  "alpha_max": 255,
+  "alpha_mean": 142.9
+ },
+ "heart-empty.png": {
+  "w": 22,
+  "h": 20,
+  "bytes": 1373,
+  "alpha_max": 255,
+  "alpha_mean": 176.2
+ },
+ "heart.png": {
+  "w": 23,
+  "h": 20,
+  "bytes": 1503,
+  "alpha_max": 255,
+  "alpha_mean": 182.1
+ },
+ "lantern.png": {
+  "w": 25,
+  "h": 51,
+  "bytes": 3690,
+  "alpha_max": 255,
+  "alpha_mean": 197.6
+ },
+ "mushroom.png": {
+  "w": 27,
+  "h": 45,
+  "bytes": 3480,
+  "alpha_max": 255,
+  "alpha_mean": 180.2
+ },
+ "player-down.png": {
+  "w": 87,
+  "h": 143,
+  "bytes": 24441,
+  "alpha_max": 255,
+  "alpha_mean": 169.1
+ },
+ "player-left-1.png": {
+  "w": 47,
+  "h": 84,
+  "bytes": 9501,
+  "alpha_max": 255,
+  "alpha_mean": 185.4
+ },
+ "player-left-2.png": {
+  "w": 48,
+  "h": 86,
+  "bytes": 10089,
+  "alpha_max": 255,
+  "alpha_mean": 185.6
+ },
+ "player-right-1.png": {
+  "w": 57,
+  "h": 91,
+  "bytes": 12328,
+  "alpha_max": 255,
+  "alpha_mean": 177.1
+ },
+ "player-right-2.png": {
+  "w": 55,
+  "h": 91,
+  "bytes": 12107,
+  "alpha_max": 255,
+  "alpha_mean": 175.6
+ },
+ "player-side-stand.png": {
+  "w": 74,
+  "h": 107,
+  "bytes": 17335,
+  "alpha_max": 255,
+  "alpha_mean": 175.2
+ },
+ "player-sit.png": {
+  "w": 67,
+  "h": 76,
+  "bytes": 11831,
+  "alpha_max": 255,
+  "alpha_mean": 168.6
+ },
+ "player-sleep.png": {
+  "w": 70,
+  "h": 47,
+  "bytes": 7684,
+  "alpha_max": 255,
+  "alpha_mean": 173.3
+ },
+ "player-up.png": {
+  "w": 46,
+  "h": 69,
+  "bytes": 7884,
+  "alpha_max": 255,
+  "alpha_mean": 88.5
+ },
+ "prop-furnace.png": {
+  "w": 99,
+  "h": 101,
+  "bytes": 22733,
+  "alpha_max": 255,
+  "alpha_mean": 91.2
+ },
+ "prop-pot.png": {
+  "w": 105,
+  "h": 94,
+  "bytes": 21874,
+  "alpha_max": 255,
+  "alpha_mean": 100.7
+ },
+ "prop-workbench.png": {
+  "w": 112,
+  "h": 79,
+  "bytes": 20364,
+  "alpha_max": 255,
+  "alpha_mean": 88.9
+ },
+ "rock.png": {
+  "w": 68,
+  "h": 28,
+  "bytes": 5025,
+  "alpha_max": 255,
+  "alpha_mean": 229.1
+ },
+ "shadow-1.png": {
+  "w": 61,
+  "h": 63,
+  "bytes": 8197,
+  "alpha_max": 255,
+  "alpha_mean": 159.8
+ },
+ "shadow-2.png": {
+  "w": 55,
+  "h": 61,
+  "bytes": 7405,
+  "alpha_max": 255,
+  "alpha_mean": 159.5
+ },
+ "slot-berry.png": {
+  "w": 40,
+  "h": 52,
+  "bytes": 4757,
+  "alpha_max": 255,
+  "alpha_mean": 251.5
+ },
+ "slot-bow.png": {
+  "w": 40,
+  "h": 52,
+  "bytes": 4884,
+  "alpha_max": 255,
+  "alpha_mean": 251.5
+ },
+ "slot-can.png": {
+  "w": 39,
+  "h": 52,
+  "bytes": 4639,
+  "alpha_max": 255,
+  "alpha_mean": 251.3
+ },
+ "slot-hammer.png": {
+  "w": 41,
+  "h": 52,
+  "bytes": 4878,
+  "alpha_max": 255,
+  "alpha_mean": 252.0
+ },
+ "slot-lantern.png": {
+  "w": 45,
+  "h": 52,
+  "bytes": 5285,
+  "alpha_max": 255,
+  "alpha_mean": 249.2
+ },
+ "slot-pickaxe.png": {
+  "w": 41,
+  "h": 52,
+  "bytes": 4745,
+  "alpha_max": 255,
+  "alpha_mean": 251.2
+ },
+ "slot-stone.png": {
+  "w": 41,
+  "h": 52,
+  "bytes": 4310,
+  "alpha_max": 255,
+  "alpha_mean": 251.3
+ },
+ "slot-sword.png": {
+  "w": 42,
+  "h": 52,
+  "bytes": 5118,
+  "alpha_max": 255,
+  "alpha_mean": 247.7
+ },
+ "slot-wood.png": {
+  "w": 41,
+  "h": 52,
+  "bytes": 4728,
+  "alpha_max": 255,
+  "alpha_mean": 250.7
+ },
+ "tent.png": {
+  "w": 154,
+  "h": 95,
+  "bytes": 28512,
+  "alpha_max": 255,
+  "alpha_mean": 153.3
+ },
+ "torch.png": {
+  "w": 28,
+  "h": 92,
+  "bytes": 6112,
+  "alpha_max": 255,
+  "alpha_mean": 144.4
+ },
+ "tree-oak.png": {
+  "w": 87,
+  "h": 195,
+  "bytes": 36199,
+  "alpha_max": 255,
+  "alpha_mean": 173.9
+ },
+ "tree-pine.png": {
+  "w": 82,
+  "h": 155,
+  "bytes": 25187,
+  "alpha_max": 255,
+  "alpha_mean": 146.0
+ },
+ "wolf-1.png": {
+  "w": 97,
+  "h": 70,
+  "bytes": 15303,
+  "alpha_max": 255,
+  "alpha_mean": 160.3
+ },
+ "wolf-2.png": {
+  "w": 109,
+  "h": 71,
+  "bytes": 15518,
+  "alpha_max": 255,
+  "alpha_mean": 144.5
+ }
+}

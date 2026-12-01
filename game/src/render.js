@@ -1,14 +1,17 @@
-// The look: a dark comic / graphic-novel forest — black ground with
-// halftone dots, warm gold firelight, cool blue-purple night. The shadows
-// are ugly-cute on purpose: lumpy purple-grey blobs with crossed googly
-// eyes, big front teeth and droopy ears, and the fire puffs green slime
-// smoke. Everything is drawn, nothing is an image file.
+// The look: a soft, cozy pixel forest — sage-green ground, warm gold
+// firelight, a gentle blue night. The survivor is the boy from ann's
+// reference sheets, the night creatures are the wolf, the boar and the
+// little shadow blob, and the fire is a real campfire. The green slime
+// smoke and the goofy "啪叽！" send-off stay: the ugly-cute joke lives on
+// inside the cozy art. Where a sprite has not loaded yet, the old vector
+// drawing stands in, so the game never shows a blank.
 import {
   CREATURE_TYPES, FIRE_MAX, GATHER_RADIUS, PLAYER_RADIUS, WORLD_HEIGHT,
   WORLD_WIDTH,
 } from './config.js';
 import { gatherPrompt } from './player.js';
 import { distanceToFire, lightRadius } from './world.js';
+import { drawCover, drawSprite, drawSpriteSized, spriteImage } from './sprites.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_HELP = 'help';
@@ -49,6 +52,14 @@ export function createRenderer(canvas) {
   let viewW = 0;
   let viewH = 0;
   let dpr = 1;
+  // Comfort camera state: the camera eases after the player instead of
+  // locking on every frame, and it rests entirely while the player walks
+  // inside a dead zone around the screen centre. Reset whenever the
+  // screen changes, so the title and game-over backdrops recentre.
+  let camX = null;
+  let camY = null;
+  let lastScreen = null;
+  let lastTime = 0;
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -76,25 +87,41 @@ export function createRenderer(canvas) {
     return 1;
   }
 
-  function camera(state) {
+  function camera(state, dt) {
     const p = state.player;
-    const x = Math.max(viewW / 2, Math.min(WORLD_WIDTH - viewW / 2, p.x));
-    const y = Math.max(viewH / 2, Math.min(WORLD_HEIGHT - viewH / 2, p.y));
-    return { x: x - viewW / 2, y: y - viewH / 2 };
+    const tx = Math.max(viewW / 2, Math.min(WORLD_WIDTH - viewW / 2, p.x));
+    const ty = Math.max(viewH / 2, Math.min(WORLD_HEIGHT - viewH / 2, p.y));
+    if (camX === null || camY === null) {
+      camX = tx;
+      camY = ty;
+      return { x: tx - viewW / 2, y: ty - viewH / 2 };
+    }
+    // Dead zone: while the player stays within 70px of the screen centre
+    // on an axis, the camera does not move on that axis at all. Most
+    // gathering, feeding and short walks near the fire leave the picture
+    // perfectly still.
+    const px = p.x - camX;
+    const py = p.y - camY;
+    const ease = Math.min(1, dt * 4);
+    if (Math.abs(px) > 70) camX += (tx - camX) * ease;
+    if (Math.abs(py) > 70) camY += (ty - camY) * ease;
+    camX = Math.max(viewW / 2, Math.min(WORLD_WIDTH - viewW / 2, camX));
+    camY = Math.max(viewH / 2, Math.min(WORLD_HEIGHT - viewH / 2, camY));
+    return { x: camX - viewW / 2, y: camY - viewH / 2 };
   }
 
   function drawGround(cam) {
-    ctx.fillStyle = '#0c1410';
+    ctx.fillStyle = '#3d5238';
     ctx.fillRect(0, 0, viewW, viewH);
     const pat = ctx.createPattern(halftone, 'repeat');
     ctx.save();
     ctx.translate(-cam.x, -cam.y);
-    ctx.fillStyle = '#101c14';
+    ctx.fillStyle = '#42593c';
     ctx.fillRect(cam.x, cam.y, viewW, viewH);
     ctx.fillStyle = pat;
     ctx.fillRect(cam.x, cam.y, viewW, viewH);
-    // Mossy patches and dirt.
-    ctx.fillStyle = 'rgba(46,74,44,0.5)';
+    // Mossy patches and dirt, in the sheets' soft greens and warm browns.
+    ctx.fillStyle = 'rgba(96,128,74,0.5)';
     for (let i = 0; i < 40; i += 1) {
       const x = ((i * 733) % WORLD_WIDTH);
       const y = ((i * 911) % WORLD_HEIGHT);
@@ -102,7 +129,7 @@ export function createRenderer(canvas) {
       ctx.ellipse(x, y, 60 + (i % 5) * 22, 34 + (i % 3) * 14, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(58,42,26,0.55)';
+    ctx.fillStyle = 'rgba(122,96,62,0.55)';
     for (let i = 0; i < 24; i += 1) {
       const x = ((i * 397 + 200) % WORLD_WIDTH);
       const y = ((i * 571 + 120) % WORLD_HEIGHT);
@@ -111,16 +138,22 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
     // World edge: the forest closes in.
-    ctx.strokeStyle = '#05080a';
+    ctx.strokeStyle = '#2c3d2a';
     ctx.lineWidth = 26;
     ctx.strokeRect(4, 4, WORLD_WIDTH - 8, WORLD_HEIGHT - 8);
     ctx.restore();
   }
 
   function drawTree(node, time) {
-    const sway = Math.sin(time * 0.7 + node.sway) * 3;
+    const sway = Math.sin(time * 0.7 + node.sway) * 2;
+    // Oak or pine, fixed per tree so the forest is mixed but stable.
+    const name = node.sway > Math.PI ? 'tree-oak' : 'tree-pine';
     ctx.save();
     ctx.translate(node.x + sway, node.y);
+    if (drawSprite(ctx, name, 0, 0)) {
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#05080a';
     ctx.strokeStyle = '#05080a';
     ctx.lineWidth = 5;
@@ -146,6 +179,10 @@ export function createRenderer(canvas) {
   function drawBush(node) {
     ctx.save();
     ctx.translate(node.x, node.y);
+    if (drawSprite(ctx, 'bush', 0, 0)) {
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#12291a';
     ctx.strokeStyle = '#05080a';
     ctx.lineWidth = 4;
@@ -167,6 +204,10 @@ export function createRenderer(canvas) {
   function drawMushroom(node) {
     ctx.save();
     ctx.translate(node.x, node.y);
+    if (drawSprite(ctx, 'mushroom', 0, 0)) {
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#d8cbb2';
     ctx.fillRect(-3, -6, 6, 14);
     ctx.fillStyle = '#7a5cff';
@@ -188,6 +229,10 @@ export function createRenderer(canvas) {
   function drawRock(node) {
     ctx.save();
     ctx.translate(node.x, node.y);
+    if (drawSprite(ctx, 'rock', 0, 0)) {
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#5d6b76';
     ctx.strokeStyle = '#05080a';
     ctx.lineWidth = 4;
@@ -222,21 +267,10 @@ export function createRenderer(canvas) {
     const { fireX, fireY } = state;
     const flick = Math.sin(time * 9) * 0.5 + Math.sin(time * 23) * 0.5;
     const fuelFrac = state.fuel / FIRE_MAX;
-    const flameH = (26 + fuelFrac * 30) * (1 + flick * 0.06);
-    // Stone ring.
+    const flameH = 60;
     ctx.save();
     ctx.translate(fireX, fireY);
-    for (let i = 0; i < 9; i += 1) {
-      const a = (i / 9) * Math.PI * 2;
-      ctx.fillStyle = '#5d6b76';
-      ctx.strokeStyle = '#05080a';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 34, Math.sin(a) * 30, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // Built rings: extra stone circles.
+    // Built rings: extra stone circles around the camp.
     for (let r = 0; r < state.rings; r += 1) {
       ctx.strokeStyle = '#8b98a3';
       ctx.lineWidth = 4;
@@ -244,16 +278,6 @@ export function createRenderer(canvas) {
       ctx.arc(0, 0, 44 + r * 8, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // Logs.
-    ctx.strokeStyle = '#4a2f1a';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-16, 8);
-    ctx.lineTo(16, -6);
-    ctx.moveTo(16, 8);
-    ctx.lineTo(-16, -6);
-    ctx.stroke();
     if (state.fuel > 0.5) {
       // Glow under the flame.
       const glow = ctx.createRadialGradient(0, -8, 4, 0, -8, 60 + fuelFrac * 40);
@@ -263,23 +287,31 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(0, -8, 100, 0, Math.PI * 2);
       ctx.fill();
-      // Flame: three layered teardrops, each with a lumpy blob on one side
-      // so the fire never looks neat.
-      const flame = (w, h, color, lump) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(0, -h);
-        ctx.bezierCurveTo(w, -h * 0.4, w * 0.7, 2, 0, 2);
-        ctx.bezierCurveTo(-w * 0.7, 2, -w, -h * 0.4, 0, -h);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(w * 0.55 * lump, -h * 0.55, w * 0.42, 0, Math.PI * 2);
-        ctx.fill();
-      };
-      ctx.translate(0, -4);
-      flame(15 + flick, flameH, '#ff7a2f', 1);
-      flame(10 + flick * 0.7, flameH * 0.68, '#ffb347', -1);
-      flame(5.5, flameH * 0.4, '#ffe9a8', 1);
+      // The campfire itself: four flame sizes from the reference sheets,
+      // picked by fuel and flickered to the next-smaller size so it stays alive.
+      const base = fuelFrac > 0.66 ? 4 : fuelFrac > 0.4 ? 3 : fuelFrac > 0.15 ? 2 : 1;
+      const variant = Math.max(1, base + (flick > 0 ? 0 : -1));
+      const fireName = `fire-${variant}`;
+      if (!drawSprite(ctx, fireName, 0, 8)) {
+        // Fallback: the old three-layer lumpy flame.
+        const flame = (w, h, color, lump) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, -h);
+          ctx.bezierCurveTo(w, -h * 0.4, w * 0.7, 2, 0, 2);
+          ctx.bezierCurveTo(-w * 0.7, 2, -w, -h * 0.4, 0, -h);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(w * 0.55 * lump, -h * 0.55, w * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        const fh = (26 + fuelFrac * 30) * (1 + flick * 0.06);
+        ctx.translate(0, -4);
+        flame(15 + flick, fh, '#ff7a2f', 1);
+        flame(10 + flick * 0.7, fh * 0.68, '#ffb347', -1);
+        flame(5.5, fh * 0.4, '#ffe9a8', 1);
+        ctx.translate(0, 4);
+      }
       // Green slimy smoke: bubbling blobs drifting up off the fire.
       const slime = ['#7ac74f', '#5da83c', '#9be15d'];
       for (let i = 0; i < 3; i += 1) {
@@ -313,7 +345,30 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
-  function drawPlayer(state, time) {
+  // The camp itself grows as stone rings are built: the cooking pot, the
+  // workbench and the furnace from the reference sheets appear beside the
+  // fire, one per ring. Pure decoration — no gameplay.
+  function drawCampProps(state) {
+    const spots = [
+      { name: 'prop-pot', dx: -118, dy: 66 },
+      { name: 'prop-workbench', dx: 122, dy: 58 },
+      { name: 'prop-furnace', dx: -132, dy: -42 },
+    ];
+    for (let i = 0; i < state.rings && i < spots.length; i += 1) {
+      const s = spots[i];
+      ctx.save();
+      ctx.translate(state.fireX + s.dx, state.fireY + s.dy);
+      drawSprite(ctx, s.name, 0, 0);
+      ctx.restore();
+    }
+    // The tent stands by the camp from the start.
+    ctx.save();
+    ctx.translate(state.fireX + 138, state.fireY + 96);
+    drawSprite(ctx, 'tent', 0, 0);
+    ctx.restore();
+  }
+
+  function drawPlayer(state, time, sitting = false) {
     const p = state.player;
     const bob = p.moving ? Math.sin(p.walkT * 11) * 2.5 : Math.sin(time * 2) * 1;
     ctx.save();
@@ -323,38 +378,50 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Cloak.
-    ctx.fillStyle = '#1d4a4a';
-    ctx.strokeStyle = '#05080a';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -20);
-    ctx.quadraticCurveTo(13, -12, 12, 10);
-    ctx.lineTo(-12, 10);
-    ctx.quadraticCurveTo(-13, -12, 0, -20);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Gold trim.
-    ctx.strokeStyle = '#d8a94a';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-11, 8);
-    ctx.quadraticCurveTo(0, 12, 11, 8);
-    ctx.stroke();
-    // Hood and face in shadow.
-    ctx.fillStyle = '#14333a';
-    ctx.beginPath();
-    ctx.arc(0, -18, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#05080a';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = '#ffe9a8';
-    ctx.beginPath();
-    ctx.arc(-3.4, -18, 1.6, 0, Math.PI * 2);
-    ctx.arc(3.4, -18, 1.6, 0, Math.PI * 2);
-    ctx.fill();
+    // The boy from the reference sheets: four directions, two walk frames
+    // per side, a front pose and a back view. On the title screen he sits
+    // by the fire instead of standing.
+    let name = 'player-down';
+    if (sitting) {
+      name = 'player-sit';
+    } else if (Math.abs(p.dirY) > Math.abs(p.dirX)) {
+      name = p.dirY > 0 ? 'player-down' : 'player-up';
+    } else if (p.dirX !== 0 || p.moving) {
+      const frame = p.moving && Math.floor(p.walkT * 6) % 2 === 1 ? 2 : 1;
+      name = p.dirX >= 0 ? `player-right-${frame}` : `player-left-${frame}`;
+    }
+    if (!drawSprite(ctx, name, 0, 0)) {
+      // Fallback: the old hooded cloak.
+      ctx.fillStyle = '#1d4a4a';
+      ctx.strokeStyle = '#05080a';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.quadraticCurveTo(13, -12, 12, 10);
+      ctx.lineTo(-12, 10);
+      ctx.quadraticCurveTo(-13, -12, 0, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#d8a94a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11, 8);
+      ctx.quadraticCurveTo(0, 12, 11, 8);
+      ctx.stroke();
+      ctx.fillStyle = '#14333a';
+      ctx.beginPath();
+      ctx.arc(0, -18, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#05080a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath();
+      ctx.arc(-3.4, -18, 1.6, 0, Math.PI * 2);
+      ctx.arc(3.4, -18, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Gathering swing: a little branch raised.
     if (p.swingT > 0) {
       ctx.strokeStyle = '#8a6a3a';
@@ -379,99 +446,116 @@ export function createRenderer(canvas) {
   const BLOB_COLORS = { shade: '#8a7f9e', wisp: '#a08fb0', brute: '#776b8c' };
   const BLOB_DARK = { shade: '#6e6480', wisp: '#857695', brute: '#5d5470' };
 
-  function drawCreature(c, time) {
+  function drawCreature(state, c, time) {
     const wob = Math.sin(c.wobble) * 2;
     const r = c.radius;
-    // The brute is lopsided on purpose: one ear hangs lower, one eye bigger.
-    const lopsided = c.type === 'brute' ? 1 : 0;
+    const frame = Math.sin(c.wobble) > 0 ? 1 : 2;
+    // The sprite faces left in the atlas; flip it when the player is to
+    // the creature's right so it always looks at its prey.
+    const flipX = c.x < state.player.x;
+    const sprite = c.type === 'brute' ? `boar-${frame}` : c.type === 'wisp' ? `shadow-${frame}` : `wolf-${frame}`;
     ctx.save();
     ctx.translate(c.x, c.y + wob);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
     ctx.ellipse(0, r * 0.8, r, r * 0.35, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Droopy floppy ears, hanging out to the sides.
-    ctx.fillStyle = BLOB_DARK[c.type];
-    ctx.strokeStyle = '#3d3350';
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
-    for (const side of [-1, 1]) {
-      const earX = side * r * 0.58;
-      const earY = -r * 0.82 + (side < 0 ? lopsided * 4 : 0);
-      ctx.save();
-      ctx.translate(earX, earY);
-      ctx.rotate(side * 0.55);
+    if (!drawSprite(ctx, sprite, 0, 0, flipX)) {
+      // Fallback: the old ugly-cute blob.
+      const lopsided = c.type === 'brute' ? 1 : 0;
+      ctx.fillStyle = BLOB_DARK[c.type];
+      ctx.strokeStyle = '#3d3350';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      for (const side of [-1, 1]) {
+        const earX = side * r * 0.58;
+        const earY = -r * 0.82 + (side < 0 ? lopsided * 4 : 0);
+        ctx.save();
+        ctx.translate(earX, earY);
+        ctx.rotate(side * 0.55);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.2, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = BLOB_COLORS[c.type];
+      ctx.strokeStyle = '#3d3350';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, 0, r * 0.2, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.moveTo(-r, r * 0.5);
+      ctx.quadraticCurveTo(-r * 1.15, -r * 0.4, -r * 0.55, -r * 0.95);
+      ctx.quadraticCurveTo(-r * 0.2, -r * 1.25, 0, -r * 1.05);
+      ctx.quadraticCurveTo(r * 0.35, -r * 1.3, r * 0.7, -r * 0.85);
+      ctx.quadraticCurveTo(r * 1.15, -r * 0.3, r, r * 0.5);
+      ctx.quadraticCurveTo(r * 0.5, r * 0.2, 0, r * 0.55);
+      ctx.quadraticCurveTo(-r * 0.5, r * 0.2, -r, r * 0.5);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.restore();
-    }
-    // Body: a lumpy purple-grey blob — bumps along the top so it never
-    // looks neat. The wisp is smaller and rounder by its radius already.
-    ctx.fillStyle = BLOB_COLORS[c.type];
-    ctx.strokeStyle = '#3d3350';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-r, r * 0.5);
-    ctx.quadraticCurveTo(-r * 1.15, -r * 0.4, -r * 0.55, -r * 0.95);
-    ctx.quadraticCurveTo(-r * 0.2, -r * 1.25, 0, -r * 1.05);
-    ctx.quadraticCurveTo(r * 0.35, -r * 1.3, r * 0.7, -r * 0.85);
-    ctx.quadraticCurveTo(r * 1.15, -r * 0.3, r, r * 0.5);
-    ctx.quadraticCurveTo(r * 0.5, r * 0.2, 0, r * 0.55);
-    ctx.quadraticCurveTo(-r * 0.5, r * 0.2, -r, r * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // A green slime drip on the brute's chin.
-    if (c.type === 'brute') {
-      ctx.fillStyle = '#7ac74f';
+      if (c.type === 'brute') {
+        ctx.fillStyle = '#7ac74f';
+        ctx.beginPath();
+        ctx.arc(r * 0.3, r * 0.42, 3.5, 0, Math.PI * 2);
+        ctx.arc(r * 0.3, r * 0.56, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const eyeY = -r * 0.38;
+      const eyeDX = r * 0.32;
+      const eyeR = r * (c.type === 'wisp' ? 0.32 : 0.26);
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#3d3350';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(r * 0.3, r * 0.42, 3.5, 0, Math.PI * 2);
-      ctx.arc(r * 0.3, r * 0.56, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Crossed googly eyes: white balls, pupils squinting toward the nose.
-    const eyeY = -r * 0.38;
-    const eyeDX = r * 0.32;
-    const eyeR = r * (c.type === 'wisp' ? 0.32 : 0.26);
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#3d3350';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(-eyeDX, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.arc(eyeDX, eyeY, eyeR + lopsided * 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#1a1426';
-    ctx.beginPath();
-    ctx.arc(-eyeDX + eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
-    ctx.arc(eyeDX - eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-    // Open mouth with two big white front teeth sticking out.
-    ctx.fillStyle = '#3d3350';
-    ctx.beginPath();
-    ctx.ellipse(0, r * 0.2, r * 0.3, r * 0.13, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.strokeStyle = '#3d3350';
-    ctx.lineWidth = 2.5;
-    const toothW = r * 0.22;
-    const toothH = r * (c.type === 'brute' ? 0.42 : 0.32);
-    for (const side of [-1, 1]) {
-      const tx = side * r * 0.14 - toothW / 2;
-      const ty = r * 0.04;
-      const th = side < 0 ? toothH : toothH + lopsided * 4;
-      roundRect(ctx, tx, ty, toothW, th, 3);
+      ctx.arc(-eyeDX, eyeY, eyeR, 0, Math.PI * 2);
+      ctx.arc(eyeDX, eyeY, eyeR + lopsided * 2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#1a1426';
+      ctx.beginPath();
+      ctx.arc(-eyeDX + eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
+      ctx.arc(eyeDX - eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3d3350';
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.2, r * 0.3, r * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#3d3350';
+      ctx.lineWidth = 2.5;
+      const toothW = r * 0.22;
+      const toothH = r * (c.type === 'brute' ? 0.42 : 0.32);
+      for (const side of [-1, 1]) {
+        const tx = side * r * 0.14 - toothW / 2;
+        const ty = r * 0.04;
+        const th = side < 0 ? toothH : toothH + lopsided * 4;
+        roundRect(ctx, tx, ty, toothW, th, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
-    // Hurt: a health tick above.
-    if (c.hp < c.maxHp) {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(-16, -c.radius - 14, 32, 5);
+    // The monster sheet's encounter cue: a red "!" when it lunges.
+    if (c.lungeT > 0) {
       ctx.fillStyle = '#ff5c5c';
-      ctx.fillRect(-16, -c.radius - 14, 32 * (c.hp / c.maxHp), 5);
+      ctx.strokeStyle = '#05080a';
+      ctx.lineWidth = 3;
+      ctx.font = `bold 22px ${FONT}`;
+      ctx.textAlign = 'center';
+      const ly = -r - 26 + Math.sin(time * 10) * 2;
+      ctx.strokeText('!', 0, ly);
+      ctx.fillText('!', 0, ly);
+    }
+    // Hurt: a health bar above, in the combat sheet's style.
+    if (c.hp < c.maxHp) {
+      ctx.fillStyle = 'rgba(4,6,10,0.75)';
+      roundRect(ctx, -18, -c.radius - 16, 36, 7, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#05080a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ff5c5c';
+      roundRect(ctx, -16, -c.radius - 14, 32 * (c.hp / c.maxHp), 3, 1.5);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -536,7 +620,7 @@ export function createRenderer(canvas) {
     lightCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     lightCtx.globalCompositeOperation = 'source-over';
     lightCtx.clearRect(0, 0, viewW, viewH);
-    lightCtx.fillStyle = `rgba(7,9,26,${0.86 * dark})`;
+    lightCtx.fillStyle = `rgba(24,32,68,${0.62 * dark})`;
     lightCtx.fillRect(0, 0, viewW, viewH);
     lightCtx.globalCompositeOperation = 'destination-out';
     const fx = (state.fireX - cam.x) * dpr;
@@ -556,16 +640,17 @@ export function createRenderer(canvas) {
 
   function drawBar(x, y, w, h, frac, color, label, icon) {
     ctx.save();
-    ctx.fillStyle = 'rgba(4,6,10,0.72)';
-    roundRect(ctx, x, y, w, h, 7);
+    // The reference sheets' pill bars: a soft dark shell, a cream rim.
+    ctx.fillStyle = 'rgba(20,26,20,0.78)';
+    roundRect(ctx, x, y, w, h, 13);
     ctx.fill();
-    ctx.strokeStyle = '#05080a';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#e8ddc0';
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = color;
-    const iw = Math.max(0, (w - 6) * Math.max(0, Math.min(1, frac)));
+    const iw = Math.max(0, (w - 8) * Math.max(0, Math.min(1, frac)));
     if (iw > 0) {
-      roundRect(ctx, x + 3, y + 3, iw, h - 6, 4);
+      roundRect(ctx, x + 4, y + 4, iw, h - 8, 9);
       ctx.fill();
     }
     ctx.fillStyle = '#fff';
@@ -579,19 +664,25 @@ export function createRenderer(canvas) {
   function drawDial(state) {
     const cx = viewW / 2;
     const cy = 30;
+    // On a phone-width screen the dial shrinks to fit between the two bars
+    // instead of covering them.
+    const narrow = viewW < 480;
+    const half = narrow ? 60 : 92;
+    const arcHalf = narrow ? 45 : 70;
+    const sunR = narrow ? 6 : 8;
     ctx.save();
     ctx.fillStyle = 'rgba(4,6,10,0.72)';
-    roundRect(ctx, cx - 92, cy - 20, 184, 40, 10);
+    roundRect(ctx, cx - half, cy - 20, half * 2, 40, 10);
     ctx.fill();
     ctx.strokeStyle = '#05080a';
     ctx.lineWidth = 2.5;
     ctx.stroke();
     const frac = state.phaseT / state.phaseLength;
-    const sunX = cx - 70 + frac * 140;
+    const sunX = cx - arcHalf + frac * arcHalf * 2;
     const sunY = cy - 9 - Math.sin(frac * Math.PI) * 7;
     ctx.fillStyle = state.phase === 'day' ? '#ffd76a' : '#b9a7ff';
     ctx.beginPath();
-    ctx.arc(sunX, sunY, 8, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = `bold 14px ${FONT}`;
@@ -602,13 +693,16 @@ export function createRenderer(canvas) {
   }
 
   function drawInventory(state) {
+    // The reference sheets' item slots: wood, stone and berries come as
+    // full slot images; mushroom, torch and the cooked bowl are drawn as
+    // sprites on the game's own slot.
     const items = [
-      ['wood', '#e8b06a', '🪵'],
-      ['stone', '#b9c4cc', '🪨'],
-      ['berries', '#e86a8a', '🫐'],
-      ['mushrooms', '#c9a7ff', '🍄'],
-      ['torches', '#ffb347', '🔥'],
-      ['cooked', '#ffd76a', '🍲'],
+      ['wood', '#e8b06a', 'slot-wood'],
+      ['stone', '#b9c4cc', 'slot-stone'],
+      ['berries', '#e86a8a', 'slot-berry'],
+      ['mushrooms', '#c9a7ff', 'mushroom'],
+      ['torches', '#ffb347', 'torch'],
+      ['cooked', '#ffd76a', 'bowl'],
     ];
     const slot = 62;
     const total = items.length * slot;
@@ -617,15 +711,28 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    items.forEach(([key, color, icon], i) => {
-      ctx.fillStyle = 'rgba(4,6,10,0.72)';
-      roundRect(ctx, x + 4, y, slot - 8, 46, 9);
-      ctx.fill();
-      ctx.strokeStyle = '#05080a';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.font = '18px sans-serif';
-      ctx.fillText(icon, x + slot / 2, y + 15);
+    items.forEach(([key, color, sprite]) => {
+      const slotImg = sprite.startsWith('slot-') ? spriteImage(sprite) : null;
+      if (slotImg) {
+        // The sheet's own slot (dark shell included): draw it in place of
+        // the game's slot, keeping its aspect.
+        const w = 40;
+        const h = 52;
+        ctx.drawImage(slotImg, x + (slot - w) / 2, y + (46 - h) / 2 + 2, w, h);
+      } else {
+        ctx.fillStyle = 'rgba(20,26,20,0.78)';
+        roundRect(ctx, x + 4, y, slot - 8, 46, 9);
+        ctx.fill();
+        ctx.strokeStyle = '#e8ddc0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        const img = spriteImage(sprite);
+        if (img) {
+          const iw = 26;
+          const ih = (26 * img.naturalHeight) / img.naturalWidth;
+          ctx.drawImage(img, x + slot / 2 - iw / 2, y + 14 - ih / 2, iw, ih);
+        }
+      }
       ctx.fillStyle = color;
       ctx.font = `bold 13px ${FONT}`;
       ctx.fillText(String(state.inv[key]), x + slot / 2, y + 35);
@@ -734,15 +841,18 @@ export function createRenderer(canvas) {
   }
 
   function drawHUD(state, view) {
-    drawBar(14, 12, 210, 26, state.player.health / 100, '#e84a4a', `HEALTH ${Math.ceil(state.player.health)}`, '♥');
-    drawBar(14, 44, 210, 26, state.player.hunger / 100, '#7ac74f', `HUNGER ${Math.ceil(state.player.hunger)}`, '◆');
+    // On a phone-width screen the two 210px bars would collide with the
+    // centred day dial, so the bars shrink to leave the middle clear.
+    const barW = Math.min(210, Math.max(110, (viewW - 160) / 2));
+    drawBar(14, 12, barW, 26, state.player.health / 100, '#e84a4a', `HEALTH ${Math.ceil(state.player.health)}`, '♥');
+    drawBar(14, 44, barW, 26, state.player.hunger / 100, '#7ac74f', `HUNGER ${Math.ceil(state.player.hunger)}`, '◆');
     const fuelFrac = state.fuel / FIRE_MAX;
     const pulse = fuelFrac < 0.25 ? 0.7 + Math.sin(view.time * 8) * 0.3 : 1;
     ctx.save();
     ctx.globalAlpha = pulse;
-    drawBar(viewW - 224, 12, 210, 26, fuelFrac, '#ff8c2f', `FIRE ${Math.ceil(state.fuel)}`, '🔥');
+    drawBar(viewW - 14 - barW, 12, barW, 26, fuelFrac, '#ff8c2f', `FIRE ${Math.ceil(state.fuel)}`, '🔥');
     ctx.restore();
-    drawBar(viewW - 224, 44, 210, 26, 1, '#5c7a99', `SCORE ${state.score}`, '★');
+    drawBar(viewW - 14 - barW, 44, barW, 26, 1, '#5c7a99', `SCORE ${state.score}`, '★');
     drawDial(state);
     drawInventory(state);
     drawPrompt(state);
@@ -762,6 +872,15 @@ export function createRenderer(canvas) {
       ctx.strokeRect(3, 3, viewW - 6, viewH - 6);
       ctx.restore();
     }
+    // A hit flashes the screen edge red (no camera movement): the same
+    // border as the dying fire, driven by view.hurtFlashT.
+    if (view.hurtFlashT > 0) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,60,60,${Math.min(1, view.hurtFlashT / 0.25) * 0.8})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, viewW - 8, viewH - 8);
+      ctx.restore();
+    }
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.font = `12px ${FONT}`;
@@ -772,6 +891,8 @@ export function createRenderer(canvas) {
 
   function drawTitle(state, view, time) {
     ctx.save();
+    // The forest map from the reference sheets, dimmed so the words read.
+    drawCover(ctx, 'map-title', viewW, viewH);
     ctx.fillStyle = 'rgba(4,6,14,0.55)';
     ctx.fillRect(0, 0, viewW, viewH);
     const cx = viewW / 2;
@@ -870,6 +991,7 @@ export function createRenderer(canvas) {
 
   function drawOver(state, view) {
     ctx.save();
+    drawCover(ctx, 'map-over', viewW, viewH);
     ctx.fillStyle = 'rgba(4,6,14,0.72)';
     ctx.fillRect(0, 0, viewW, viewH);
     const cx = viewW / 2;
@@ -910,9 +1032,17 @@ export function createRenderer(canvas) {
 
   function draw(state, screen, view, input) {
     const time = view.time;
+    const dt = Math.max(0, Math.min(0.25, time - lastTime));
+    lastTime = time;
+    if (screen !== lastScreen) {
+      // A new screen recentres the comfort camera.
+      camX = null;
+      camY = null;
+      lastScreen = screen;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewW, viewH);
-    const cam = camera(state);
+    const cam = camera(state, dt);
     const daylight = 1 - darknessFactor(state);
     stateParticles = state.particles;
     stateFloaters = state.floaters;
@@ -923,8 +1053,9 @@ export function createRenderer(canvas) {
     const drawables = [];
     for (const node of state.nodes) drawables.push({ y: node.y, fn: () => drawNode(node, time) });
     drawables.push({ y: state.fireY, fn: () => drawFire(state, time) });
-    for (const c of state.creatures) drawables.push({ y: c.y, fn: () => drawCreature(c, time) });
-    drawables.push({ y: state.player.y, fn: () => drawPlayer(state, time) });
+    drawables.push({ y: state.fireY + 96, fn: () => drawCampProps(state) });
+    for (const c of state.creatures) drawables.push({ y: c.y, fn: () => drawCreature(state, c, time) });
+    drawables.push({ y: state.player.y, fn: () => drawPlayer(state, time, screen === SCREEN_TITLE) });
     drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.fn();
     // Projectiles above the world.

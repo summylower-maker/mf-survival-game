@@ -114,15 +114,14 @@ export function eatFood(state, kind) {
   return '';
 }
 
-/** A creature lands a hit on the player. */
+/** A creature lands a hit on the player. No knockback: the player takes
+ * the hit in place, so the camera never jumps (comfort fix). */
 export function hurtPlayer(state, damage, fromX, fromY) {
   const p = state.player;
   if (p.hitCooldown > 0 || state.over) return 0;
   p.health -= damage;
   p.hitCooldown = 1.2;
-  const d = Math.max(1, Math.hypot(p.x - fromX, p.y - fromY));
-  p.x += ((p.x - fromX) / d) * 26;
-  p.y += ((p.y - fromY) / d) * 26;
   burstParticles(state, p.x, p.y, '#ff5c5c', 12);
+  addFloater(state, p.x, p.y - 30, `-${damage}`, '#ff5c5c');
   return EVENT_HIT;
 }

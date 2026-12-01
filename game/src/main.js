@@ -95,10 +95,11 @@ function runGame() {
   let viewTime = 0;
   let toast = '';
   let toastT = 0;
+  let hurtFlashT = 0;
   let muted = false;
 
   function view() {
-    return { time: viewTime, toast, toastT, best, bestNights, muted };
+    return { time: viewTime, toast, toastT, best, bestNights, muted, hurtFlashT };
   }
 
   function say(message) {
@@ -218,6 +219,7 @@ function runGame() {
     if (events & EVENT_HIT) {
       audio.hurt();
       say('A shadow struck you!');
+      hurtFlashT = 0.25;
     }
     if (events & EVENT_NIGHT) {
       audio.nightfall();
@@ -254,6 +256,7 @@ function runGame() {
     last = now;
     viewTime += dt;
     if (toastT > 0) toastT -= dt;
+    if (hurtFlashT > 0) hurtFlashT -= dt;
     handleActions();
     if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
       accumulator += dt;

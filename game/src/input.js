@@ -132,8 +132,12 @@ export function createInput(canvas) {
       if (keys.has('w') || keys.has('arrowup')) y -= 1;
       if (keys.has('s') || keys.has('arrowdown')) y += 1;
       if (joyActive) {
-        x = joyX;
-        y = joyY;
+        // Dead zone: thumb micro-wobble must not move the player (and the
+        // camera with it). Below it the stick reads as still.
+        const mag = Math.hypot(joyX, joyY);
+        if (mag < 0.18) return { x: 0, y: 0 };
+        x = Math.round(joyX * 100) / 100;
+        y = Math.round(joyY * 100) / 100;
       }
       return { x, y };
     },
