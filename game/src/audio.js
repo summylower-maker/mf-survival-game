@@ -155,14 +155,33 @@ export function createAudio() {
       blip(420, 0.09, 'sine', 0.12, 620);
     },
     hurt() {
-      blip(160, 0.25, 'sawtooth', 0.2, 60);
+      // Goofy yelp: a quick high "yip" that falls back down.
+      blip(700, 0.1, 'sine', 0.16, 1150);
+      window.setTimeout(() => blip(1150, 0.16, 'sine', 0.12, 420), 90);
     },
     growl() {
-      blip(70 + Math.random() * 30, 0.7, 'sawtooth', 0.1, 45);
+      // Goofy wobbly honk instead of a scary growl.
+      blip(300, 0.16, 'square', 0.1, 150);
+      window.setTimeout(() => blip(240, 0.22, 'square', 0.09, 110), 130);
     },
     banish() {
-      blip(880, 0.3, 'sine', 0.12, 220);
-      blip(440, 0.4, 'triangle', 0.08, 110);
+      if (!ctx || muted) return;
+      const t = ctx.currentTime;
+      // Wet splat: a short burst of low noise.
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(0.15);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 320;
+      bp.Q.value = 1;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.25, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      src.connect(bp).connect(g).connect(master);
+      src.start(t);
+      src.stop(t + 0.16);
+      // Silly boing: a quick pitch rise.
+      blip(150, 0.35, 'sine', 0.14, 620);
     },
     dawn() {
       [523, 659, 784].forEach((f, i) => window.setTimeout(() => blip(f, 0.5, 'sine', 0.1), i * 130));

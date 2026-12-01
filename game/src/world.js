@@ -185,6 +185,9 @@ function updateProjectiles(state, dt) {
           events |= EVENT_BANISH;
           addFloater(state, c.x, c.y, `+${CREATURE_TYPES[c.type].score} banished`, '#ffd76a');
           burstParticles(state, c.x, c.y, '#b9a7ff', 18);
+          // Ugly send-off: a green splat and a goofy 啪叽！ floater.
+          burstParticles(state, c.x, c.y, '#7ac74f', 14);
+          addFloater(state, c.x, c.y + 22, '啪叽！', '#7ac74f');
         }
         p.life = 0;
         break;

@@ -1,6 +1,8 @@
 // The look: a dark comic / graphic-novel forest — black ground with
-// halftone dots, warm gold firelight, cool blue-purple night, and glowing
-// eyes in the dark. Everything is drawn, nothing is an image file.
+// halftone dots, warm gold firelight, cool blue-purple night. The shadows
+// are ugly-cute on purpose: lumpy purple-grey blobs with crossed googly
+// eyes, big front teeth and droopy ears, and the fire puffs green slime
+// smoke. Everything is drawn, nothing is an image file.
 import {
   CREATURE_TYPES, FIRE_MAX, GATHER_RADIUS, PLAYER_RADIUS, WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -261,22 +263,47 @@ export function createRenderer(canvas) {
       ctx.beginPath();
       ctx.arc(0, -8, 100, 0, Math.PI * 2);
       ctx.fill();
-      // Flame: three layered teardrops.
-      const flame = (w, h, color) => {
+      // Flame: three layered teardrops, each with a lumpy blob on one side
+      // so the fire never looks neat.
+      const flame = (w, h, color, lump) => {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(0, -h);
         ctx.bezierCurveTo(w, -h * 0.4, w * 0.7, 2, 0, 2);
         ctx.bezierCurveTo(-w * 0.7, 2, -w, -h * 0.4, 0, -h);
         ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w * 0.55 * lump, -h * 0.55, w * 0.42, 0, Math.PI * 2);
+        ctx.fill();
       };
       ctx.translate(0, -4);
-      flame(15 + flick, flameH, '#ff7a2f');
-      flame(10 + flick * 0.7, flameH * 0.68, '#ffb347');
-      flame(5.5, flameH * 0.4, '#ffe9a8');
+      flame(15 + flick, flameH, '#ff7a2f', 1);
+      flame(10 + flick * 0.7, flameH * 0.68, '#ffb347', -1);
+      flame(5.5, flameH * 0.4, '#ffe9a8', 1);
+      // Green slimy smoke: bubbling blobs drifting up off the fire.
+      const slime = ['#7ac74f', '#5da83c', '#9be15d'];
+      for (let i = 0; i < 3; i += 1) {
+        const rise = (time * 14 + i * 23) % 46;
+        const sx = Math.sin(time * 2.2 + i * 2.1) * 8 + (i - 1) * 7;
+        const sy = -flameH - 8 - rise;
+        const sr = Math.max(2.5, 5.5 - rise * 0.05 + Math.sin(time * 5 + i) * 1.2);
+        ctx.fillStyle = slime[i];
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.arc(sx - 1.5, sy - 1.5, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (state.fireDying) {
-      // A last wisp of smoke.
-      ctx.strokeStyle = 'rgba(200,200,200,0.5)';
+      // A last green slime puff instead of plain grey smoke.
+      ctx.fillStyle = '#7ac74f';
+      ctx.beginPath();
+      ctx.arc(Math.sin(time * 3) * 4, -18, 6, 0, Math.PI * 2);
+      ctx.arc(4, -32, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(122,199,79,0.6)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, -6);
@@ -348,56 +375,97 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
-  const EYE_COLORS = { shade: '#c9a7ff', wisp: '#7fe8ff', brute: '#ff5c5c' };
+  // Ugly-cute blob colours: purple-grey bodies, one tint per type.
+  const BLOB_COLORS = { shade: '#8a7f9e', wisp: '#a08fb0', brute: '#776b8c' };
+  const BLOB_DARK = { shade: '#6e6480', wisp: '#857695', brute: '#5d5470' };
 
   function drawCreature(c, time) {
-    const spec = CREATURE_TYPES[c.type];
     const wob = Math.sin(c.wobble) * 2;
+    const r = c.radius;
+    // The brute is lopsided on purpose: one ear hangs lower, one eye bigger.
+    const lopsided = c.type === 'brute' ? 1 : 0;
     ctx.save();
     ctx.translate(c.x, c.y + wob);
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, c.radius * 0.8, c.radius, c.radius * 0.35, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, r * 0.8, r, r * 0.35, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Body: a wavering shadow blob.
-    ctx.fillStyle = '#0a0616';
-    ctx.strokeStyle = '#241a3d';
+    // Droopy floppy ears, hanging out to the sides.
+    ctx.fillStyle = BLOB_DARK[c.type];
+    ctx.strokeStyle = '#3d3350';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    for (const side of [-1, 1]) {
+      const earX = side * r * 0.58;
+      const earY = -r * 0.82 + (side < 0 ? lopsided * 4 : 0);
+      ctx.save();
+      ctx.translate(earX, earY);
+      ctx.rotate(side * 0.55);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.2, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Body: a lumpy purple-grey blob — bumps along the top so it never
+    // looks neat. The wisp is smaller and rounder by its radius already.
+    ctx.fillStyle = BLOB_COLORS[c.type];
+    ctx.strokeStyle = '#3d3350';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-c.radius, c.radius * 0.5);
-    ctx.quadraticCurveTo(-c.radius * 1.1, -c.radius, 0, -c.radius * 1.15);
-    ctx.quadraticCurveTo(c.radius * 1.1, -c.radius, c.radius, c.radius * 0.5);
-    ctx.quadraticCurveTo(c.radius * 0.5, c.radius * 0.2, 0, c.radius * 0.55);
-    ctx.quadraticCurveTo(-c.radius * 0.5, c.radius * 0.2, -c.radius, c.radius * 0.5);
+    ctx.moveTo(-r, r * 0.5);
+    ctx.quadraticCurveTo(-r * 1.15, -r * 0.4, -r * 0.55, -r * 0.95);
+    ctx.quadraticCurveTo(-r * 0.2, -r * 1.25, 0, -r * 1.05);
+    ctx.quadraticCurveTo(r * 0.35, -r * 1.3, r * 0.7, -r * 0.85);
+    ctx.quadraticCurveTo(r * 1.15, -r * 0.3, r, r * 0.5);
+    ctx.quadraticCurveTo(r * 0.5, r * 0.2, 0, r * 0.55);
+    ctx.quadraticCurveTo(-r * 0.5, r * 0.2, -r, r * 0.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    // A green slime drip on the brute's chin.
     if (c.type === 'brute') {
-      ctx.strokeStyle = '#241a3d';
-      ctx.lineWidth = 4;
+      ctx.fillStyle = '#7ac74f';
       ctx.beginPath();
-      ctx.moveTo(-c.radius * 0.6, -c.radius * 0.8);
-      ctx.lineTo(-c.radius * 0.9, -c.radius * 1.5);
-      ctx.moveTo(c.radius * 0.6, -c.radius * 0.8);
-      ctx.lineTo(c.radius * 0.9, -c.radius * 1.5);
+      ctx.arc(r * 0.3, r * 0.42, 3.5, 0, Math.PI * 2);
+      ctx.arc(r * 0.3, r * 0.56, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Crossed googly eyes: white balls, pupils squinting toward the nose.
+    const eyeY = -r * 0.38;
+    const eyeDX = r * 0.32;
+    const eyeR = r * (c.type === 'wisp' ? 0.32 : 0.26);
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#3d3350';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(-eyeDX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.arc(eyeDX, eyeY, eyeR + lopsided * 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1a1426';
+    ctx.beginPath();
+    ctx.arc(-eyeDX + eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
+    ctx.arc(eyeDX - eyeR * 0.35, eyeY + 1, eyeR * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    // Open mouth with two big white front teeth sticking out.
+    ctx.fillStyle = '#3d3350';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.2, r * 0.3, r * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#3d3350';
+    ctx.lineWidth = 2.5;
+    const toothW = r * 0.22;
+    const toothH = r * (c.type === 'brute' ? 0.42 : 0.32);
+    for (const side of [-1, 1]) {
+      const tx = side * r * 0.14 - toothW / 2;
+      const ty = r * 0.04;
+      const th = side < 0 ? toothH : toothH + lopsided * 4;
+      roundRect(ctx, tx, ty, toothW, th, 3);
+      ctx.fill();
       ctx.stroke();
     }
-    // Glowing eyes.
-    const eye = EYE_COLORS[c.type];
-    const eg = ctx.createRadialGradient(0, -c.radius * 0.35, 1, 0, -c.radius * 0.35, 12);
-    eg.addColorStop(0, eye);
-    eg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = eg;
-    ctx.beginPath();
-    ctx.arc(0, -c.radius * 0.35, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = eye;
-    const eyeY = -c.radius * 0.35;
-    const eyeDX = c.radius * 0.32;
-    ctx.beginPath();
-    ctx.arc(-eyeDX, eyeY, 3, 0, Math.PI * 2);
-    ctx.arc(eyeDX, eyeY, 3, 0, Math.PI * 2);
-    ctx.fill();
     // Hurt: a health tick above.
     if (c.hp < c.maxHp) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
