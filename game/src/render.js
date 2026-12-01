@@ -1,5 +1,5 @@
-// The look: a soft, cozy pixel forest — sage-green ground, warm gold
-// firelight, a gentle blue night. The survivor is the boy from ann's
+// The look: the big forest map is the world itself — the player walks
+// on ann's map, the fire burns where the map painted it, by the tent.
 // reference sheets, the night creatures are the wolf, the boar and the
 // little shadow blob, and the fire is a real campfire. The green slime
 // smoke and the goofy "啪叽！" send-off stay: the ugly-cute joke lives on
@@ -111,37 +111,27 @@ export function createRenderer(canvas) {
   }
 
   function drawGround(cam) {
+    // The big forest map IS the ground: it draws once, unstretched, over
+    // the whole world. While it loads, the old flat green stands in.
+    // draw() already translated into world space before calling here, so
+    // everything below is in world coordinates — no extra translate
+    // (a second translate would shift the map away from the fire).
+    const map = spriteImage('map-title');
     ctx.fillStyle = '#3d5238';
-    ctx.fillRect(0, 0, viewW, viewH);
-    const pat = ctx.createPattern(halftone, 'repeat');
-    ctx.save();
-    ctx.translate(-cam.x, -cam.y);
-    ctx.fillStyle = '#42593c';
     ctx.fillRect(cam.x, cam.y, viewW, viewH);
-    ctx.fillStyle = pat;
-    ctx.fillRect(cam.x, cam.y, viewW, viewH);
-    // Mossy patches and dirt, in the sheets' soft greens and warm browns.
-    ctx.fillStyle = 'rgba(96,128,74,0.5)';
-    for (let i = 0; i < 40; i += 1) {
-      const x = ((i * 733) % WORLD_WIDTH);
-      const y = ((i * 911) % WORLD_HEIGHT);
-      ctx.beginPath();
-      ctx.ellipse(x, y, 60 + (i % 5) * 22, 34 + (i % 3) * 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(122,96,62,0.55)';
-    for (let i = 0; i < 24; i += 1) {
-      const x = ((i * 397 + 200) % WORLD_WIDTH);
-      const y = ((i * 571 + 120) % WORLD_HEIGHT);
-      ctx.beginPath();
-      ctx.ellipse(x, y, 44 + (i % 4) * 16, 26 + (i % 3) * 10, 0, 0, Math.PI * 2);
-      ctx.fill();
+    if (map) {
+      ctx.drawImage(map, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    } else {
+      const pat = ctx.createPattern(halftone, 'repeat');
+      ctx.fillStyle = '#42593c';
+      ctx.fillRect(cam.x, cam.y, viewW, viewH);
+      ctx.fillStyle = pat;
+      ctx.fillRect(cam.x, cam.y, viewW, viewH);
     }
     // World edge: the forest closes in.
     ctx.strokeStyle = '#2c3d2a';
     ctx.lineWidth = 26;
     ctx.strokeRect(4, 4, WORLD_WIDTH - 8, WORLD_HEIGHT - 8);
-    ctx.restore();
   }
 
   function drawTree(node, time) {
@@ -347,12 +337,15 @@ export function createRenderer(canvas) {
 
   // The camp itself grows as stone rings are built: the cooking pot, the
   // workbench and the furnace from the reference sheets appear beside the
-  // fire, one per ring. Pure decoration — no gameplay.
+  // fire, one per ring. Pure decoration — no gameplay. The tent is NOT
+  // drawn here: the map already paints its own tent by the campfire, and
+  // a second tent on top of it would double the camp.
   function drawCampProps(state) {
     const spots = [
       { name: 'prop-pot', dx: -118, dy: 66 },
       { name: 'prop-workbench', dx: 122, dy: 58 },
-      { name: 'prop-furnace', dx: -132, dy: -42 },
+      // The furnace sits left of the fire, clear of the map's tent.
+      { name: 'prop-furnace', dx: -185, dy: 25 },
     ];
     for (let i = 0; i < state.rings && i < spots.length; i += 1) {
       const s = spots[i];
@@ -361,11 +354,6 @@ export function createRenderer(canvas) {
       drawSprite(ctx, s.name, 0, 0);
       ctx.restore();
     }
-    // The tent stands by the camp from the start.
-    ctx.save();
-    ctx.translate(state.fireX + 138, state.fireY + 96);
-    drawSprite(ctx, 'tent', 0, 0);
-    ctx.restore();
   }
 
   function drawPlayer(state, time, sitting = false) {

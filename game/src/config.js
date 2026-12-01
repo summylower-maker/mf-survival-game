@@ -1,9 +1,40 @@
 // The Last Campfire — tuning for the whole game. One place holds every
 // number the design leans on, so a balance pass touches this file only.
-export const WORLD_WIDTH = 2600;
-export const WORLD_HEIGHT = 1900;
-export const FIRE_X = WORLD_WIDTH / 2;
-export const FIRE_Y = WORLD_HEIGHT / 2;
+// The world IS the big forest map now: the map image is 1024x577, so the
+// world keeps its exact ratio (2400x1352) and the image draws unstretched.
+export const WORLD_WIDTH = 2400;
+export const WORLD_HEIGHT = 1352;
+// The campfire painted on the map sits just right of the tent, near the
+// centre: image (490, 267) of 1024x577.
+export const FIRE_FX = 490 / 1024;
+export const FIRE_FY = 267 / 577;
+export const FIRE_X = WORLD_WIDTH * FIRE_FX;
+export const FIRE_Y = WORLD_HEIGHT * FIRE_FY;
+
+// Water the player cannot wade into, as fractions of the map: the river
+// and waterfall up the right side, the lake bottom-right, the pond
+// bottom-left, and the cave mouth top-left. Creatures are shadows and
+// ignore these; the player slides along their edges.
+export const WATER_RECTS = [
+  [0.70, 0.00, 0.88, 0.45], // upper river + waterfall
+  [0.60, 0.50, 1.00, 0.95], // lower river + lake
+  [0.00, 0.63, 0.27, 0.83], // bottom-left pond
+  [0.02, 0.00, 0.17, 0.18], // cave mouth
+];
+const WATER_MARGIN = 8; // world px the player keeps from the water's edge
+
+/** True when the point (world coords) is in the water / cave. */
+export function isWaterAt(x, y) {
+  for (const [fx0, fy0, fx1, fy1] of WATER_RECTS) {
+    if (
+      x > fx0 * WORLD_WIDTH - WATER_MARGIN
+      && x < fx1 * WORLD_WIDTH + WATER_MARGIN
+      && y > fy0 * WORLD_HEIGHT - WATER_MARGIN
+      && y < fy1 * WORLD_HEIGHT + WATER_MARGIN
+    ) return true;
+  }
+  return false;
+}
 
 export const STEP = 1 / 60;
 export const DAY_LENGTH = 75; // seconds of daylight

@@ -4,7 +4,7 @@ import {
   EAT_BERRY_HUNGER, EAT_COOKED_HEALTH, EAT_COOKED_HUNGER, EAT_MUSHROOM_HUNGER,
   GATHER_RADIUS, GATHER_TIME, NODE_RESPAWN, PLAYER_HEALTH_MAX, PLAYER_HUNGER_MAX,
   PLAYER_RADIUS, PLAYER_SPEED, WORLD_HEIGHT, WORLD_WIDTH, YIELD_BERRIES,
-  YIELD_MUSHROOM, YIELD_STONE, YIELD_WOOD,
+  YIELD_MUSHROOM, YIELD_STONE, YIELD_WOOD, isWaterAt,
 } from './config.js';
 import { EVENT_GATHER, EVENT_HIT, addFloater, burstParticles } from './world.js';
 
@@ -43,8 +43,12 @@ export function updatePlayer(state, input, dt) {
   }
   p.moving = len > 0.15;
   if (p.moving) {
-    p.x += mx * PLAYER_SPEED * dt;
-    p.y += my * PLAYER_SPEED * dt;
+    // One axis at a time: a blocked axis stops, the other still moves,
+    // so the player slides along the riverbank instead of sticking to it.
+    const nx = p.x + mx * PLAYER_SPEED * dt;
+    if (!isWaterAt(nx, p.y)) p.x = nx;
+    const ny = p.y + my * PLAYER_SPEED * dt;
+    if (!isWaterAt(p.x, ny)) p.y = ny;
     p.dirX = mx;
     p.dirY = my;
     p.walkT += dt;

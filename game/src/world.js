@@ -5,10 +5,10 @@
 import {
   BURN_DAY, BURN_NIGHT, BURN_PER_NIGHT, BURN_RAIN, CREATURE_TYPES, CREEP_FUEL,
   DAY_LENGTH, EMBER_DAMAGE, EMBER_RANGE, EMBER_SPEED, FIRE_MAX, FIRE_START,
-  FIRST_DAY_LENGTH, GATHER_RADIUS, HUNGER_DRAIN, LIGHT_BASE, LIGHT_PER_FUEL, MAX_RINGS,
-  NIGHT_LENGTH, NODE_RESPAWN, PLAYER_HEALTH_MAX, PLAYER_HUNGER_MAX,
-  RING_REDUCTION, STARVE_DAMAGE, TORCH_DAMAGE, TORCH_RANGE, TORCH_SPEED,
-  WORLD_HEIGHT, WORLD_WIDTH, creaturesForNight,
+  FIRE_X, FIRE_Y, FIRST_DAY_LENGTH, GATHER_RADIUS, HUNGER_DRAIN, LIGHT_BASE,
+  LIGHT_PER_FUEL, MAX_RINGS, NIGHT_LENGTH, NODE_RESPAWN, PLAYER_HEALTH_MAX,
+  PLAYER_HUNGER_MAX, RING_REDUCTION, STARVE_DAMAGE, TORCH_DAMAGE, TORCH_RANGE,
+  TORCH_SPEED, WORLD_HEIGHT, WORLD_WIDTH, creaturesForNight, isWaterAt,
 } from './config.js';
 import { updatePlayer } from './player.js';
 import { spawnNightCreatures, updateCreatures } from './creatures.js';
@@ -34,14 +34,29 @@ function scatterNodes(rng, state) {
       let x = 0;
       let y = 0;
       let tries = 0;
+      // Nodes grow on walkable ground: clear of the fire, and out of the
+      // river, the lake, the pond and the cave mouth.
       do {
         x = rng.range(90, WORLD_WIDTH - 90);
         y = rng.range(90, WORLD_HEIGHT - 90);
         tries += 1;
-      } while (tries < 20 && Math.hypot(x - state.fireX, y - state.fireY) < 260);
+      } while (tries < 40 && (isWaterAt(x, y) || Math.hypot(x - state.fireX, y - state.fireY) < 260));
       state.nodes.push({ kind, x, y, alive: true, respawnT: 0, sway: rng.range(0, Math.PI * 2) });
     }
   }
+}
+
+/** A fresh walkable spot for a regrown node. */
+function regrowSpot(rng) {
+  let x = 0;
+  let y = 0;
+  let tries = 0;
+  do {
+    x = rng.range(90, WORLD_WIDTH - 90);
+    y = rng.range(90, WORLD_HEIGHT - 90);
+    tries += 1;
+  } while (tries < 20 && isWaterAt(x, y));
+  return { x, y };
 }
 
 export function createWorld(rng) {
@@ -55,10 +70,10 @@ export function createWorld(rng) {
     rings: 0,
     rain: false,
     rainT: 0,
-    fireX: WORLD_WIDTH / 2,
-    fireY: WORLD_HEIGHT / 2,
+    fireX: FIRE_X,
+    fireY: FIRE_Y,
     player: {
-      x: WORLD_WIDTH / 2 + 90, y: WORLD_HEIGHT / 2 + 60,
+      x: FIRE_X + 90, y: FIRE_Y + 60,
       dirX: 0, dirY: 1, moving: false, health: PLAYER_HEALTH_MAX,
       hunger: PLAYER_HUNGER_MAX, hitCooldown: 0, gatherProgress: 0,
       gatherNode: null, swingT: 0, walkT: 0,
@@ -132,8 +147,9 @@ function startDay(state) {
   for (const node of state.nodes) {
     if (!node.alive && state.rng.next() < 0.5) {
       node.alive = true;
-      node.x = state.rng.range(90, WORLD_WIDTH - 90);
-      node.y = state.rng.range(90, WORLD_HEIGHT - 90);
+      const spot = regrowSpot(state.rng);
+      node.x = spot.x;
+      node.y = spot.y;
     }
   }
   return EVENT_DAWN;
@@ -300,8 +316,9 @@ export function stepWorld(state, input, dt) {
       node.respawnT -= dt;
       if (node.respawnT <= 0) {
         node.alive = true;
-        node.x = state.rng.range(90, WORLD_WIDTH - 90);
-        node.y = state.rng.range(90, WORLD_HEIGHT - 90);
+        const spot = regrowSpot(state.rng);
+        node.x = spot.x;
+        node.y = spot.y;
       }
     }
   }
